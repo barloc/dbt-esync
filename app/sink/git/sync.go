@@ -110,6 +110,11 @@ func Sync(ctx context.Context, cfg config.GitSink, baseBranch string, packages [
 	}
 
 	refSpec := gitconfig.RefSpec(fmt.Sprintf("refs/heads/%s:refs/heads/%s", cfg.Branch, cfg.Branch))
+	if cfg.Force {
+		// bot-owned branch: replace remote history instead of failing with
+		// non-fast-forward on the next run
+		refSpec = "+" + refSpec
+	}
 	if err := repo.PushContext(ctx, &git.PushOptions{
 		Auth:     auth,
 		RefSpecs: []gitconfig.RefSpec{refSpec},

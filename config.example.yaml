@@ -119,6 +119,9 @@ sink:
     exposures_path: dbt/models/exposures
     branch: feature/sync-qlik-exposures
     base_branch: master
+    # replace remote branch on every run (bot-owned branch, still-open MR
+    # gets updated instead of non-fast-forward push failures)
+    # force: false
   mr:
     enabled: true
     provider: gitlab
