@@ -31,6 +31,7 @@ type manifestJSON struct {
 type nodeJSON struct {
 	ResourceType string     `json:"resource_type"`
 	Name         string     `json:"name"`
+	Schema       string     `json:"schema"` // resolved (env-prefixed) schema
 	Database     string     `json:"database"`
 	Alias        string     `json:"alias"`
 	Config       nodeConfig `json:"config"`
@@ -124,8 +125,12 @@ func indexModels(mapping map[string]string, nodes map[string]nodeJSON, excluded 
 		if alias == "" {
 			alias = n.Alias
 		}
+		schema := n.Schema
+		if schema == "" {
+			schema = n.Config.Schema // older manifests without resolved top-level schema
+		}
 		dbtRef := fmt.Sprintf("ref('%s')", n.Name)
-		addMapping(mapping, n.Database, n.Config.Schema, alias, dbtRef, excluded)
+		addMapping(mapping, n.Database, schema, alias, dbtRef, excluded)
 	}
 }
 
