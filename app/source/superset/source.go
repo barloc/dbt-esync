@@ -4,8 +4,10 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"sort"
 	"strconv"
@@ -22,6 +24,11 @@ const (
 	pageSize       = 100
 	notFoundPrefix = "Tables not in dbt: "
 )
+
+// errNotFound marks 404 responses; dashboards whose /datasets endpoint
+// returns 404 (RBAC-hidden or with broken dataset metadata) are skipped
+// instead of failing the whole collect.
+var errNotFound = errors.New("superset: not found")
 
 // Options configures a Superset source.
 type Options struct {
@@ -81,6 +88,11 @@ func (s *Source) Collect(ctx context.Context, m *manifest.Finder) ([]exposure.Fi
 	for _, d := range dashboards {
 		exp, ok, err := s.collectDashboard(ctx, d, matched, m)
 		if err != nil {
+			if errors.Is(err, errNotFound) {
+				slog.Warn("dashboard skipped: datasets not available",
+					"dashboard_id", d.ID, "dashboard_title", d.DashboardTitle)
+				continue
+			}
 			return nil, err
 		}
 		if ok {
@@ -386,7 +398,10 @@ func (s *Source) getJSON(ctx context.Context, path string, dest any) error {
 		return fmt.Errorf("superset: read body: %w", err)
 	}
 	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("superset: status %d", resp.StatusCode)
+		if resp.StatusCode == http.StatusNotFound {
+			return errNotFound
+		}
+		return fmt.Errorf("superset: status %d (%s)", resp.StatusCode, path)
 	}
 	if err := json.Unmarshal(body, dest); err != nil {
 		return fmt.Errorf("superset: decode: %w", err)

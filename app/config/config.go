@@ -153,6 +153,12 @@ type GitSink struct {
 	// Corp GitLab push rules often require a real company email.
 	CommitName  string `yaml:"commit_name"`
 	CommitEmail string `yaml:"commit_email"`
+	// Force replaces the remote branch even if it has diverged history
+	// (push refspec "+" prefix). Intended for fully bot-owned branches
+	// recreated from base_branch on every run, so a still-open MR is
+	// updated rather than breaking the next scheduled run with a
+	// non-fast-forward push.
+	Force bool `yaml:"force"`
 }
 
 // MRSink opens a GitLab MR or Bitbucket PR after push.
